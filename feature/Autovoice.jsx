@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from "react";
 /* ------------------------------------------------------------------ */
 /*  CONFIG                                                             */
 /* ------------------------------------------------------------------ */
-const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
-const STT_MODEL = "whisper-large-v3";
 const AI_URL = "https://100milionseek.top/v1/chat/completions";
 const AI_MODEL = "deepseek-v4.1-flash-free";
 const DATA_URL = "/api/billing-data"; // your server route that runs the SQL queries
@@ -14,7 +12,6 @@ const BAR_COUNT = 28;
 
 // NOTE: NEXT_PUBLIC_ variables are visible to anyone who opens the browser
 // dev tools. See the notes about moving these calls to the server.
-const GROQ_KEY = process.env.NEXT_PUBLIC_GROQ_API_KEY;
 const AI_KEY = process.env.NEXT_PUBLIC_AI_API_KEY;
 
 /* ------------------------------------------------------------------ */
@@ -330,16 +327,15 @@ export default function VoiceBilling({ shopId = "1" }) {
       const ext = blob.type.includes("mp4") ? "m4a" : "webm";
       const fd = new FormData();
       fd.append("file", blob, `bill.${ext}`);
-      fd.append("model", STT_MODEL);
-      fd.append("temperature", "0");
-      fd.append("response_format", "json");
 
-      const res = await fetch(GROQ_URL, {
+      const res = await fetch("/api/transcribe", {
         method: "POST",
-        headers: { Authorization: `Bearer ${GROQ_KEY}` },
         body: fd,
       });
-      if (!res.ok) throw new Error(res.status === 429 ? "Too many requests. Wait a moment and try again." : `Speech service returned ${res.status}.`);
+      if (!res.ok) {
+        const { message } = await res.json().catch(() => ({}));
+        throw new Error(message || `Speech service returned ${res.status}.`);
+      }
 
       const { text } = await res.json();
       if (!text?.trim()) {

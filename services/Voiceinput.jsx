@@ -3,9 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
-const STT_MODEL = "whisper-large-v3";
-const GROQ_KEY = process.env.NEXT_PUBLIC_GROQ_API_KEY;
 const BAR_COUNT = 28;
 
 const fmtTime = (s) =>
@@ -113,20 +110,17 @@ export default function Voiceinput({ onTranscribed, step, setStep, onReset, setT
             const ext = blob.type.includes("mp4") ? "m4a" : "webm";
             const fd = new FormData();
             fd.append("file", blob, `bill.${ext}`);
-            fd.append("model", STT_MODEL);
-            fd.append("temperature", "0");
-            fd.append("response_format", "json");
 
-            const res = await fetch(GROQ_URL, {
+            const res = await fetch("/api/transcribe", {
                 method: "POST",
-                headers: { Authorization: `Bearer ${GROQ_KEY}` },
                 body: fd,
             });
             if (!res.ok) {
+                const { message } = await res.json().catch(() => ({}));
                 throw new Error(
                     res.status === 429
                         ? "Too many requests. Wait a moment and try again."
-                        : `Speech service returned ${res.status}.`
+                        : message || `Speech service returned ${res.status}.`
                 );
             }
 
