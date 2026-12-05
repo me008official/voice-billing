@@ -342,13 +342,7 @@ export async function POST(req) {
                     result.customer.customer_id = customer.customer_id
                     result.grand_total = Number(totalAmount.toFixed(2))
                     result.bill = savedBill.toObject()
-                    if (grand_total === 0) {
 
-                        sendIndicator("error", "error", result)
-                        sendIndicator("error", "failed")
-                    }else{
-                        return
-                    }
                 }
 
                 sendIndicator("step3", "success", result)
